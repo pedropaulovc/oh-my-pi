@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Kept fork dogfood updates pinned to verified `omp-dogfood` GitHub release assets while official binary updates use the build service and binary patches; dogfood updates leave official installations and update-channel settings untouched, and startup notices recommend `omp-dogfood update`.
+- Dogfood builds never run the background auto-update (`update.auto`); they update only through `omp-dogfood update`.
+
 ### Fixed
 
 - When a multi-line edit does not match, the suggested retry now corrects every line instead of replacing them all with one, which could duplicate code ([#24199](https://github.com/can1357/oh-my-pi/pull/24199) by [@eggpeat](https://github.com/eggpeat))

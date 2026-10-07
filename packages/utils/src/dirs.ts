@@ -20,6 +20,8 @@ import packageJson from "../package.json" with { type: "json" };
 import { isEnoent, isEnotdir } from "./fs-error";
 import { isBunTestRuntime } from "./test-runtime";
 
+declare const __OMP_BUILD_VERSION__: string | undefined;
+
 /** App name (e.g. "omp") */
 export const APP_NAME: string = "omp";
 
@@ -33,7 +35,7 @@ export const CONFIG_DIR_NAME: string = ".omp";
 export const MAIN_CONFIG_FILENAMES = ["config.yml", "config.yaml"] as const;
 
 /** Version (e.g. "1.0.0") */
-export const VERSION: string = packageJson.version;
+export const VERSION: string = typeof __OMP_BUILD_VERSION__ === "string" ? __OMP_BUILD_VERSION__ : packageJson.version;
 
 /** Default User-Agent header string (e.g. "omp/17.2.12") */
 export const USER_AGENT = `omp/${VERSION}`;
