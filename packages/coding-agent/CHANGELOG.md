@@ -15,6 +15,13 @@
 - Mid-turn asides now park at their query position in the transcript as soon as they are minimized, when `ask`/approval or main's answer takes over, or once stale during long runs; collapsed asides and `/btw` notes render as a thin single line, `/btw` offers actionable steers by default with a clickable send action and `Alt+I` in Tern, and both rewrite steers into concrete standalone prompts.
 - Automatic threshold compaction now skips `handoff` in favor of the next usable method when the handoff would miss the model's prompt cache ([#23947](https://github.com/can1357/oh-my-pi/issues/23947)).
 - Automatic forked side turns (`title-fork`, subagent completion probes, speculative/bridge/idle `handoff`, composer and precise predictions, and idle recaps) now respect each model's `side-turn-cache` capability, avoiding cold full-transcript replays on stateful transports such as `antigravity-acp` ([#23932](https://github.com/can1357/oh-my-pi/issues/23932), [#21841](https://github.com/can1357/oh-my-pi/issues/21841)).
+- Claude Opus 5.6 and Sonnet 5.6 turns that fail schema enforcement are now discarded and retried at most three times.
+- Kept fork dogfood updates pinned to verified `omp-dogfood` GitHub release assets while official binary updates use the build service and binary patches; dogfood updates leave official installations and update-channel settings untouched, and startup notices recommend `omp-dogfood update`.
+- Dogfood builds never run the background auto-update (`update.auto`); they update only through `omp-dogfood update`.
+- Changed addressing so an explicit agent address takes precedence over the viewed chat and a focused agent can be addressed from the composer
+- Long sessions spend less time saving messages between tool calls ([#22680](https://github.com/can1357/oh-my-pi/pull/22680) by [@itskaism](https://github.com/itskaism)).
+- Long sessions spend less time finding the last compaction during turn checks and prompt-cache bridge estimates ([#23024](https://github.com/can1357/oh-my-pi/pull/23024) by [@itskaism](https://github.com/itskaism)).
+- Stdio MCP servers are now shared across concurrent omp sessions by default, including handshake-era servers, so sessions reuse one process instead of starting one per session.
 
 ### Fixed
 
