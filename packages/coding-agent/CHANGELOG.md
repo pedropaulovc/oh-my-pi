@@ -82,6 +82,8 @@
 - In Tern, `/resume` sends only the sessions in sight, so jumping with End or scrolling through tens of thousands of sessions stays quick (needs a Tern with picker windowing)
 - Bash `pgrep`/`pkill`/`pidwait` read unquoted pattern words as one phrase: `pkill -f bun test` matches `bun test`, no longer every process mentioning `bun` or `test`
 - `/login` group rows show whether one of their sign-in methods is connected, like single-provider rows
+- Kept fork dogfood updates pinned to verified `omp-dogfood` GitHub release assets while official binary updates use the build service and binary patches; dogfood updates leave official installations and update-channel settings untouched, and startup notices recommend `omp-dogfood update`.
+- Dogfood builds never run the background auto-update (`update.auto`); they update only through `omp-dogfood update`.
 
 ## [19.4.1] - 2026-12-01
 
