@@ -868,7 +868,7 @@ export interface InteractiveModeContext {
 	showActiveModelNotice(): void;
 	/** Refresh the composer's mode chips and pending model-switch compaction indicator. */
 	syncComposerState(): void;
-	showNewVersionNotification(newVersion: string): void;
+	showNewVersionNotification(newVersion: string, appName?: string): void;
 	clearEditor(): void;
 	updatePendingMessagesDisplay(): void;
 	queueCompactionMessage(
