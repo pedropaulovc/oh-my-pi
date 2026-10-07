@@ -301,13 +301,14 @@ async function checkForNewVersion(currentVersion: string): Promise<string | unde
 		// Checkouts update through git and a manager (Tern) updates its own omp.
 		if (isSourceCheckout() || (await managedInstallName(process.execPath))) return;
 		const channel = cfgUpdateChannel.get(settings);
-		// Naming the running version lets the build service prepare the patch `omp update` will use.
+		// Official compiled binaries use the build service, including its patch
+		// preparation. Dogfood builds discover only their fork's releases.
+		const { dogfoodUpdateSource, getLatestRelease } = require("./cli/update-cli") as typeof UpdateCli;
 		let version: string;
-		if (isCompiledBinary()) {
+		if (isCompiledBinary() && !dogfoodUpdateSource()) {
 			const { fetchBuild } = require("./cli/build-service") as typeof BuildService;
 			({ version } = await fetchBuild({ channel }, { timeoutMs: 5_000, fromVersion: currentVersion }));
 		} else {
-			const { getLatestRelease } = require("./cli/update-cli") as typeof UpdateCli;
 			({ version } = await getLatestRelease({ timeoutMs: 5_000, channel }));
 		}
 		return Bun.semver.order(version, currentVersion) > 0 ? version : undefined;
@@ -804,7 +805,10 @@ async function runInteractiveMode(
 			mode.renderInitialMessages({ preserveExistingChat: true }),
 		);
 		const notifyNewVersion = (newVersion: string): void => {
-			if (cfgStartupCheckUpdate.get(settings)) mode.showNewVersionNotification(newVersion);
+			if (cfgStartupCheckUpdate.get(settings)) {
+				const { dogfoodUpdateSource } = require("./cli/update-cli") as typeof UpdateCli;
+				mode.showNewVersionNotification(newVersion, dogfoodUpdateSource()?.appName ?? APP_NAME);
+			}
 		};
 		if (cfgUpdateAuto.get(settings)) {
 			const { runAutoUpdate } = require("./cli/auto-update") as typeof AutoUpdate;
