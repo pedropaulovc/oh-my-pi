@@ -19,6 +19,8 @@
 
 ### Changed
 
+- Kept fork dogfood updates pinned to verified `omp-dogfood` GitHub release assets while official binary updates use the build service and binary patches; dogfood updates leave official installations and update-channel settings untouched, and startup notices recommend `omp-dogfood update`.
+- Dogfood builds never run the background auto-update (`update.auto`); they update only through `omp-dogfood update`.
 - Changed addressing so an explicit agent address takes precedence over the viewed chat and a focused agent can be addressed from the composer
 - Long sessions spend less time saving messages between tool calls ([#22680](https://github.com/can1357/oh-my-pi/pull/22680) by [@itskaism](https://github.com/itskaism)).
 - Long sessions spend less time finding the last compaction during turn checks and prompt-cache bridge estimates ([#23024](https://github.com/can1357/oh-my-pi/pull/23024) by [@itskaism](https://github.com/itskaism)).
