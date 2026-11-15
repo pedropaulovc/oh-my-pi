@@ -82,6 +82,7 @@
 - In Tern, `/resume` sends only the sessions in sight, so jumping with End or scrolling through tens of thousands of sessions stays quick (needs a Tern with picker windowing)
 - Bash `pgrep`/`pkill`/`pidwait` read unquoted pattern words as one phrase: `pkill -f bun test` matches `bun test`, no longer every process mentioning `bun` or `test`
 - `/login` group rows show whether one of their sign-in methods is connected, like single-provider rows
+- Debug logs now record which OAuth account each subagent request used, and how usage-limit retries rotated accounts or spent saved resets ([#19312](https://github.com/can1357/oh-my-pi/pull/19312) by [@pedropaulovc](https://github.com/pedropaulovc))
 
 ## [19.4.1] - 2026-12-01
 
