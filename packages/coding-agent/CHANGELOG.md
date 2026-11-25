@@ -5,9 +5,11 @@
 ### Breaking Changes
 
 - `images.autoResize` is replaced by `images.noAutoResize` (off by default): images are resized unless you turn it on, and an existing `images.autoResize: false` is dropped rather than carried over
+- Replaced the `app.session.observe` keybinding action with `app.agents.hub`; saved observer shortcuts migrate automatically, and API consumers must use the new action ([#13468](https://github.com/can1357/oh-my-pi/pull/13468) by [@pedropaulovc](https://github.com/pedropaulovc)).
 
 ### Added
 
+- Added the `app.editor.stash` (`Ctrl+S`) shortcut and composer draft snapshot APIs to stash, restore, or swap rich drafts (text, cursor position, Vim mode, collapsed pastes, and image attachments), with a brief muted confirmation in the empty composer ([#13468](https://github.com/can1357/oh-my-pi/pull/13468) by [@pedropaulovc](https://github.com/pedropaulovc)).
 - A remappable redo shortcut (`tui.editor.redo`, default `Ctrl+^`) for the prompt editor when Vim mode is off ([#20587](https://github.com/can1357/oh-my-pi/issues/20587), [#20712](https://github.com/can1357/oh-my-pi/pull/20712) by [@softsock](https://github.com/softsock))
 - Each file a bash run or eval cell changes outside the edit tools (`sed -i`, redirections, the programs it runs, a JS cell's `node:fs`/`Bun.write` writes, eval's `sh()`/`write()`) now follows the call in the transcript as its own Edit or Write card
 - What the programs the agent runs write is now recorded as the agent's edits, so `/commit` and `commit.draft()` preselect it instead of listing it as Unrecorded: on Linux any program (`sed`, `rustfmt`, `cargo fix`, …), elsewhere Python, Node and Bun, under bash, `sh()` and in eval cells
@@ -29,6 +31,7 @@
 - Batch replace calls now let TTSR rules see the replacement text, so deleting a blocked phrase no longer trips the rule and multi-line replacements match ([#21261](https://github.com/can1357/oh-my-pi/pull/21261) by [@eggpeat](https://github.com/eggpeat))
 - Automatic soft-compaction summaries on the final fallback candidate now retry inside each provider request using the existing retry settings, without multiplying outer retries, bypassing usage-reset waits, or continuing after exhaustion ([#21137](https://github.com/can1357/oh-my-pi/pull/21137) by [@Maziar123](https://github.com/Maziar123))
 - Plan approval is refused on ACP clients that cannot show a confirmation form, so plan mode stays on instead of ending with no prompt ([#11686](https://github.com/can1357/oh-my-pi/issues/11686), [#20424](https://github.com/can1357/oh-my-pi/pull/20424) by [@JamieJ5926](https://github.com/JamieJ5926))
+- Preserve restored rich drafts when a submitted prompt fails after acceptance, and return mode-command attachments when an input hook fails before admission.
 - `wait` returns as soon as a background job finishes, or the call is cancelled, while the background-service daemon is still being reached, instead of holding until it answers ([#16303](https://github.com/can1357/oh-my-pi/issues/16303))
 - ACP tool calls waiting on `session/request_permission` emit `tool_approval_requested` / `tool_approval_resolved` to extensions, so status and hook extensions see the permission wait ([#18637](https://github.com/can1357/oh-my-pi/issues/18637))
 - A vibe worker steered as it yields keeps running and delivers the answer to the steer, instead of being reported dead as unrecoverable ([#16490](https://github.com/can1357/oh-my-pi/issues/16490))
@@ -76,6 +79,7 @@
 ### Changed
 
 - The eval `commit` helper's `amend=True` can amend any HEAD commit the draft was made on, including your own, instead of only commits it made in the same session; it refuses when HEAD moved after the draft
+- `Ctrl+S` now stashes or restores a prompt draft instead of opening Agent Hub; `Alt+A` still opens the Hub, and explicit Hub remaps to `Ctrl+S` take precedence over the stash default. Mode prompts queued during compaction dispatch once without replaying the slash command or parking their loop continuation ([#13468](https://github.com/can1357/oh-my-pi/pull/13468) by [@pedropaulovc](https://github.com/pedropaulovc)).
 - The model switcher lists every model by its display name; its thinking bar shows the highlighted model's `provider/id`, and each row's tooltip its own
 - Background `bash` and `eval` jobs use two-token command/title slugs (e.g. `cargo-build`, `bun-test`, `eval-py`) with `-2`/`-3` suffixes on repeat instead of `bg_N`, and foreground commands that finish before auto-backgrounding no longer leave numbering gaps
 - `/resume` across all projects (Tab) lists sessions newest or best match first, each naming its folder, instead of grouping them by folder, so a large project no longer hides sessions from others
