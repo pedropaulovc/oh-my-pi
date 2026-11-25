@@ -59,9 +59,16 @@ export const pngImage = (data = "aGk="): ImageContent => ({ type: "image", data,
 export interface PromptOptionsLike {
 	streamingBehavior?: "steer" | "followUp";
 	images?: ImageContent[];
+	onAccepted?: () => void;
 }
 
-type SubmissionInput = { text: string; images?: ImageContent[]; imageLinks?: (string | undefined)[] };
+type SubmissionInput = {
+	text: string;
+	images?: ImageContent[];
+	imageLinks?: (string | undefined)[];
+	followUps?: string[];
+	onAccepted?: () => void;
+};
 
 function stubSession() {
 	const listeners: Array<(event: { type: string }) => void> = [];
@@ -94,6 +101,7 @@ function stubSession() {
 		})),
 		getQueuedMessages: vi.fn(() => ({ steering: [] as string[], followUp: [] as string[], liveSteered: 0 })),
 		prewarmModelConnection: vi.fn(),
+		maybeStartTitleGeneration: vi.fn(),
 		subscribe: vi.fn((listener: (event: { type: string }) => void) => {
 			listeners.push(listener);
 			return () => listeners.splice(listeners.indexOf(listener), 1);
@@ -197,6 +205,8 @@ export function createInputContext<C extends object = object, S extends object =
 		showCommandReport: vi.fn((_options: { title: string; body: () => unknown }) => {}),
 		showError: vi.fn((_message: string) => {}),
 		showWarning: vi.fn((_message: string) => {}),
+		notifyComposerStash: vi.fn(),
+		cancelComposerStashNotice: vi.fn(),
 		showModelSelector: vi.fn(),
 		showDebugSelector: vi.fn(),
 		showHistorySearch: vi.fn(),
