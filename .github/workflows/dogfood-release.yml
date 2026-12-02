@@ -111,11 +111,11 @@ jobs:
           - platform: linux
             target_id: linux-x64
             binary_path: packages/coding-agent/binaries/omp-dogfood-linux-x64
-            native_targets: linux-x64-baseline linux-x64-modern
+            native_targets: linux-x64
           - platform: win32
             target_id: win32-x64
             binary_path: packages/coding-agent/binaries/omp-dogfood-windows-x64.exe
-            native_targets: win32-x64-baseline
+            native_targets: win32-x64
     steps:
       # The workflow itself came from main. This checkout is the validated,
       # exact dogfood source and does not persist a token into its git config.
@@ -128,10 +128,10 @@ jobs:
       - name: Install Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          # Match upstream's exact release pin: the build's
-          # `gen:export-viewer --check` hashes Bun's minified bundle against
-          # committed metadata. (1.4.0 compiled binaries that died with
-          # "import.meta is only valid inside modules".)
+          # Match upstream's exact release pin so the embedded runtime and
+          # build-generated export viewer match upstream release binaries.
+          # (1.4.0 compiled binaries that died with "import.meta is only valid
+          # inside modules".)
           bun-version: "1.4.5"
       - name: Install dependencies
         run: bun install --frozen-lockfile
