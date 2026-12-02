@@ -93,6 +93,7 @@
 - `/login` group rows show whether one of their sign-in methods is connected, like single-provider rows
 - Kept fork dogfood updates pinned to verified `omp-dogfood` GitHub release assets while official binary updates use the build service and binary patches; dogfood updates leave official installations and update-channel settings untouched, and startup notices recommend `omp-dogfood update`.
 - Dogfood builds never run the background auto-update (`update.auto`); they update only through `omp-dogfood update`.
+- Debug logs now record which OAuth account each subagent request used, and how usage-limit retries rotated accounts or spent saved resets ([#19312](https://github.com/can1357/oh-my-pi/pull/19312) by [@pedropaulovc](https://github.com/pedropaulovc))
 
 ## [19.4.1] - 2026-12-01
 
