@@ -23,14 +23,14 @@ import {
 } from "../config/model-presets";
 import { describeLoopCondition } from "../modes/loop-condition";
 import { describeLoopLimitRuntime } from "../modes/loop-limit";
-import type { InteractiveModeContext } from "../modes/types";
+import type { InteractiveModeContext, ModeCommandResult } from "../modes/types";
 import ratchetKickoffPrompt from "../prompts/ratchet-kickoff.md" with { type: "text" };
 import type { AgentSession } from "../session/agent-session";
 import { modelMentionSelector } from "../session/model-mention-syntax";
 import { CLI_THINKING_LEVELS } from "../thinking/cli-levels";
 import { getConfiguredThinkingLevelMetadata } from "../thinking/levels";
 import { noThinkingMessage, resolveThinkingArgument } from "./helpers/effort";
-import { usage } from "./helpers/parse";
+import { commandConsumed, usage } from "./helpers/parse";
 import { handleSecurityCommand } from "./helpers/security";
 import { replyHandlers, subcommands, thenClear, toggleTarget } from "./helpers/spec-handlers";
 import type { SlashCommandResult, SlashCommandRuntime, SlashCommandSpec, TuiSlashCommandRuntime } from "./types";
@@ -105,10 +105,14 @@ function draftModeHandler(
 		ctx: InteractiveModeContext,
 		prompt: string | undefined,
 		input: TuiSlashCommandRuntime["input"],
-	) => Promise<boolean>,
+	) => Promise<ModeCommandResult>,
 ): SlashCommandSpec["handleTui"] {
-	return (command, runtime) =>
-		runWithDetachedDraft(command, runtime, () => run(runtime.ctx, command.args || undefined, runtime.input));
+	return async (command, runtime) => {
+		const submitted = await runWithDetachedDraft(command, runtime, () =>
+			run(runtime.ctx, command.args || undefined, runtime.input),
+		);
+		if (submitted) return commandConsumed({ agentInvoked: true });
+	};
 }
 
 /** Fast and Ultrafast toggle their own tier; the legacy `/fast ultra` always enables Ultrafast. */
@@ -338,10 +342,11 @@ export const BUILTIN_MODE_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> = [
 		inlineHint: "<message>",
 		allowArgs: true,
 		handleTui: async (command, runtime) => {
-			await runtime.ctx.handleQueueCommand(
-				command.args,
-				runtime.draftDetached ? { ...runtime.input, text: command.text } : undefined,
-			);
+			await runtime.ctx.handleQueueCommand(command.args, {
+				...runtime.input,
+				text: runtime.draftDetached ? command.text : undefined,
+			});
+			if (command.args.trim() || runtime.input?.images?.length) return commandConsumed({ agentInvoked: true });
 		},
 	},
 	{
