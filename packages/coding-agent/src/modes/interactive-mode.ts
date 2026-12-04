@@ -4344,6 +4344,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		vibeScopeAlreadySuspended?: boolean;
 		restorePlanModel?: boolean;
 	}): Promise<void> {
+		using _stallReminderDelivery = this.session.holdStallReminderDelivery();
 		if (this.planModeEnabled) {
 			const previousModel = this.#planModePreviousModelState;
 			this.session.setPlanModeState(undefined);
@@ -4386,6 +4387,7 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	/** Reconcile mode state from session entries on resume/switch. */
 	async #reconcileModeFromSession(options?: { preserveActiveGoal?: boolean }): Promise<void> {
+		using _stallReminderDelivery = this.session.holdStallReminderDelivery();
 		// Report only the restored result, not the cleared state in between.
 		using _hold = this.#holdModeChanges();
 		const vibeScopeAlreadySuspended = this.#vibeScopeSuspendedForSwitch;
@@ -4506,6 +4508,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (this.session.restrictToolNames) {
 			return this.showWarning("Plan mode is unavailable in a --no-tools session.");
 		}
+		using _stallReminderDelivery = this.session.holdStallReminderDelivery();
 
 		const planFilePath = options?.planFilePath ?? (await this.#getPlanFilePath());
 		const previousTools = this.session.getEnabledToolNames();
@@ -4611,6 +4614,7 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	async #exitPlanMode(): Promise<void> {
 		this.#hidePlanReview();
+		using _stallReminderDelivery = this.session.holdStallReminderDelivery();
 		// Abort while the queue drain is paused so a queued turn starts with the normal tools.
 		if (this.session.isStreaming) {
 			await this.session.withQueueDrainPaused(async () => {
@@ -5201,6 +5205,9 @@ export class InteractiveMode implements InteractiveModeContext {
 			reviewOwner: object;
 		},
 	): Promise<boolean> {
+		// The nested plan exit must not wake a reminder before approval's remaining
+		// tool/model restoration, persistence, and execution prompt preparation.
+		using _stallReminderDelivery = this.session.holdStallReminderDelivery();
 		const previousPresentation = this.#planModePreviousToolPresentation ?? {
 			enabled: this.session.getEnabledToolNames().filter(name => !isMCPToolName(name)),
 			mounted: this.session.getMountedToolCommandNames().filter(name => !isMCPToolName(name)),
