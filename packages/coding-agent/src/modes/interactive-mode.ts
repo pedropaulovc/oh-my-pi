@@ -290,6 +290,7 @@ import type {
 	InteractiveModeContext,
 	InteractiveModeInitOptions,
 	InteractiveSelectorDialogOptions,
+	ModeCommandResult,
 	RenderInitialMessagesOptions,
 	RenderSessionContextOptions,
 	ResumeSessionOptions,
@@ -710,6 +711,8 @@ export interface InteractiveModeOptions {
 }
 
 const SUBAGENT_OBSERVER_UI_COALESCE_MS = 100;
+/** How long the empty composer reports a successfully stashed prompt. */
+const COMPOSER_STASH_NOTICE_MS = 1_500;
 
 const CTRL_L_APPEARANCE_RESPONSE_DEADLINE_MS = 2000;
 
@@ -732,7 +735,7 @@ const IDLE_ACTIVITY_INACTIVE: Readonly<IdleMaintenanceActivity> = {
 	scheduledTurn: undefined,
 	presentRecap: undefined,
 };
-type ModePromptInput = Pick<SubmittedUserInput, "richText" | "images" | "imageLinks">;
+type ModePromptInput = Pick<SubmittedUserInput, "richText" | "images" | "imageLinks" | "onAccepted">;
 
 function recoveredPrompt(
 	input: Pick<SubmittedUserInput, "text" | "richText" | "followUps" | "images" | "imageLinks">,
@@ -1551,6 +1554,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.hud.queue.groups.set([]);
 		this.#clearJudgmentBatchProgress();
 		this.hud.modelCycle.clear();
+		this.cancelComposerStashNotice();
 		this.#resetPendingCommandOutput();
 		this.#syncDeferredCommandPreview();
 		// A session reset (not a view switch) hands the compaction queue back to the editor.
@@ -1593,6 +1597,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	readonly #wordCompletion = new WordCompletionProvider(textPredictionBackend);
 	/** Bumped when state the composer hint reads may have changed. */
 	readonly #composerHintRevision = signal(0);
+	#composerStashNoticeTimer: NodeJS.Timeout | undefined;
 	/** Agents the hub can show, running or not. */
 	#inspectableSubagentCount = 0;
 	#agentRegistryUnsubscribe?: () => void;
@@ -2804,11 +2809,13 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 	}
 
-	/** Goal continuation may submit: an idle prompt with an active goal, no pending input and an empty composer. */
+	/** Goal continuation may submit: an idle prompt with an active goal, no pending input and an empty (or untouched restored-stash) composer. */
 	#goalContinuationReady(): boolean {
 		if (!this.onInputCallback || !this.goalModeEnabled || this.goalModePaused) return false;
 		if (this.#pendingSubmittedInput) return false;
-		if (this.composer.text().trim().length > 0 || this.composer.pendingImages.length > 0) return false;
+		const hasRestoredStash = this.#inputController.isRestoredStashDraft();
+		if ((this.composer.text().trim().length > 0 || this.composer.pendingImages.length > 0) && !hasRestoredStash)
+			return false;
 		const state = this.session.getGoalModeState();
 		return state?.enabled === true && state.goal.status === "active";
 	}
@@ -2829,7 +2836,10 @@ export class InteractiveMode implements InteractiveModeContext {
 				if (this.#isAutoSubmitBlocked() || !this.#goalContinuationReady()) return;
 				this.#pendingGoalContinuationTurns++;
 				this.onInputCallback!(
-					this.startPendingSubmission({ text: prompt, customType: "goal-continuation", display: false }),
+					this.startPendingSubmission(
+						{ text: prompt, customType: "goal-continuation", display: false },
+						{ preserveDraft: this.#inputController.isRestoredStashDraft() },
+					),
 				);
 			} finally {
 				this.syncIdleMaintenanceView();
@@ -2874,7 +2884,9 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.#deferLoopAutoSubmit(() => this.#submitLoopPromptWhenReady(prompt));
 			return;
 		}
-		this.onInputCallback(this.startPendingSubmission({ text: prompt }));
+		this.onInputCallback(
+			this.startPendingSubmission({ text: prompt }, { preserveDraft: this.#inputController.isRestoredStashDraft() }),
+		);
 	}
 
 	/** One loop iteration; while it runs, idle maintenance treats the loop's next turn as scheduled. */
@@ -3347,6 +3359,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			display?: boolean;
 			streamingBehavior?: "steer" | "followUp";
 			followUps?: PromptFollowUp[];
+			onAccepted?: () => void;
 		},
 		options?: { preserveDraft?: boolean; clearEditor?: boolean },
 	): SubmittedUserInput {
@@ -3360,6 +3373,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			display: input.display,
 			streamingBehavior: input.streamingBehavior,
 			followUps: input.followUps,
+			...(input.onAccepted ? { onAccepted: input.onAccepted } : {}),
 			cancelled: false,
 			started: false,
 		};
@@ -3896,9 +3910,34 @@ export class InteractiveMode implements InteractiveModeContext {
 		return changed;
 	}
 
+	/** Show a transient confirmation in the empty composer's placeholder. */
+	notifyComposerStash(): void {
+		this.#clearComposerStashNoticeTimer();
+		this.#composerStashNoticeTimer = setTimeout(() => {
+			this.#composerStashNoticeTimer = undefined;
+			this.#composerHintRevision.set(this.#composerHintRevision.peek() + 1);
+		}, COMPOSER_STASH_NOTICE_MS);
+		this.#composerStashNoticeTimer.unref?.();
+		this.#composerHintRevision.set(this.#composerHintRevision.peek() + 1);
+	}
+
+	/** Cancel stash feedback when the saved draft is restored to the composer. */
+	cancelComposerStashNotice(): void {
+		if (!this.#composerStashNoticeTimer) return;
+		this.#clearComposerStashNoticeTimer();
+		this.#composerHintRevision.set(this.#composerHintRevision.peek() + 1);
+	}
+
+	#clearComposerStashNoticeTimer(): void {
+		if (!this.#composerStashNoticeTimer) return;
+		clearTimeout(this.#composerStashNoticeTimer);
+		this.#composerStashNoticeTimer = undefined;
+	}
+
 	/** Placeholder for the empty composer; see `COMPOSER_HINTS` for the registered hints. */
 	#composerHint(): TspText | undefined {
 		this.#composerHintRevision();
+		if (this.#composerStashNoticeTimer) return [{ t: "Prompt stashed", s: "dim" }];
 		// An ask above holding the keys: its key hints; the keys here: what typing does.
 		if (this.#extensionUiController.composerAsk()) {
 			const keys = this.#extensionUiController.askKeyHints();
@@ -3916,6 +3955,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	/** Tern's empty-composer text: `/btw`, the ask above, the focused subagent, else the session title in italics. */
 	#nativeComposerPlaceholder(): TspText | undefined {
 		this.#composerHintRevision();
+		if (this.#composerStashNoticeTimer) return [{ t: "Prompt stashed", s: "dim" }];
 		if (this.isBtwFocused) return "Ask about this…";
 		if (this.#extensionUiController.composerAsk()) return NATIVE_ASK_PLACEHOLDER;
 		const agent = this.focusedAgentId;
@@ -5301,7 +5341,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 	}
 
-	async handlePlanModeCommand(initialPrompt?: string, input?: ModePromptInput): Promise<boolean> {
+	async handlePlanModeCommand(initialPrompt?: string, input?: ModePromptInput): Promise<ModeCommandResult> {
 		if (this.goalModeEnabled || this.goalModePaused) {
 			this.showWarning("Exit goal mode first.");
 			return false;
@@ -5317,23 +5357,24 @@ export class InteractiveMode implements InteractiveModeContext {
 					"Exit plan mode?",
 					"This exits plan mode without approving a plan.",
 				);
-				if (!confirmed) return false;
+				if (!confirmed) return "consumed";
 			}
 			await this.#exitPlanMode();
-			return false;
+			return "consumed";
 		}
 		if (!cfgPlanEnabled.get(this.session.settings)) {
 			this.showWarning("Plan mode is disabled. Enable it in settings (plan.enabled).");
 			return false;
 		}
 		await this.#enterPlanMode();
-		if (!initialPrompt && !input?.richText?.length) return false;
+		if (!initialPrompt && !input?.richText?.length) return "consumed";
 		const text = initialPrompt ?? "";
-		if (isKnownSkillCommand(this, text)) {
+		if (isKnownSkillCommand(this, text, input?.richText)) {
 			await invokeSkillCommandFromText(this, text, "steer", {
 				images: input?.images,
 				richText: input?.richText,
 				propagateErrors: true,
+				...(input?.onAccepted ? { onAccepted: input.onAccepted } : {}),
 			});
 			return true;
 		}
@@ -5362,6 +5403,7 @@ export class InteractiveMode implements InteractiveModeContext {
 					streamingBehavior: "steer",
 					images: input?.images?.length ? input.images : undefined,
 					...(input?.richText ? { richText: input.richText } : {}),
+					...(input?.onAccepted ? { onAccepted: input.onAccepted } : {}),
 				}),
 			{ imageCount: input?.images?.length ?? 0, richText: input?.richText },
 		);
@@ -5371,10 +5413,10 @@ export class InteractiveMode implements InteractiveModeContext {
 	 * `/vibe` toggle. Entering reduces the toolset to `read`, optional `todo` and the vibe tools with the director
 	 * context; exiting restores the previous toolset and kills every worker session.
 	 */
-	async handleVibeModeCommand(initialPrompt?: string, input?: ModePromptInput): Promise<boolean> {
+	async handleVibeModeCommand(initialPrompt?: string, input?: ModePromptInput): Promise<ModeCommandResult> {
 		if (this.vibeModeEnabled) {
 			await this.#exitVibeMode();
-			return false;
+			return "consumed";
 		}
 		if (this.planModeEnabled) {
 			this.showWarning("Exit plan mode first.");
@@ -5385,9 +5427,9 @@ export class InteractiveMode implements InteractiveModeContext {
 			return false;
 		}
 		await this.#enterVibeMode();
-		if (!initialPrompt && !input?.richText?.length) return false;
+		if (!initialPrompt && !input?.richText?.length) return "consumed";
 		const text = initialPrompt ?? "";
-		if (isKnownSkillCommand(this, text)) {
+		if (isKnownSkillCommand(this, text, input?.richText)) {
 			// Claim synchronously: the skill's file read yields before the turn reserves.
 			const prev = this.#vibeSkillTail;
 			this.#vibeSkillInFlight++;
@@ -5399,6 +5441,7 @@ export class InteractiveMode implements InteractiveModeContext {
 						images: input?.images,
 						richText: input?.richText,
 						propagateErrors: true,
+						...(input?.onAccepted ? { onAccepted: input.onAccepted } : {}),
 					});
 				} finally {
 					this.#vibeSkillInFlight--;
@@ -5543,7 +5586,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		return (await this.showHookEditor("Goal objective", undefined, undefined, { promptStyle: true }))?.trim();
 	}
 
-	async handleGoalModeCommand(rest?: string, input?: ModePromptInput): Promise<boolean> {
+	async handleGoalModeCommand(rest?: string, input?: ModePromptInput): Promise<ModeCommandResult> {
 		if (this.#goalCommandBlocked()) return false;
 		const { sub, rest: subRest } = parseGoalSubcommand(rest ?? "");
 		if (sub) {
@@ -5554,17 +5597,23 @@ export class InteractiveMode implements InteractiveModeContext {
 			);
 		}
 		if (this.goalModeEnabled) {
-			if (subRest) this.showStatus(GOAL_ALREADY_ACTIVE);
-			else await this.#openGoalMenu("active");
-			return false;
+			if (subRest) {
+				this.showStatus(GOAL_ALREADY_ACTIVE);
+				return false;
+			}
+			await this.#openGoalMenu("active");
+			return "consumed";
 		}
 		if (this.#getPausedGoalState()) {
-			if (subRest) this.showWarning(GOAL_RESUME_FIRST);
-			else await this.#openGoalMenu("paused");
-			return false;
+			if (subRest) {
+				this.showWarning(GOAL_RESUME_FIRST);
+				return false;
+			}
+			await this.#openGoalMenu("paused");
+			return "consumed";
 		}
 		const objective = subRest || (await this.#promptGoalObjective());
-		if (!objective) return false;
+		if (!objective) return "consumed";
 		return await this.#startGoalFromObjective(
 			objective,
 			subRest || !input ? input : { ...input, richText: undefined },
@@ -5603,12 +5652,17 @@ export class InteractiveMode implements InteractiveModeContext {
 					? flattenRichText([template.slice(0, at), initialRich, template.slice(at + 1)])
 					: undefined;
 			const images = input?.images?.length ? input.images : undefined;
-			const options = { synthetic: true, ...(richText ? { richText } : {}) };
+			const options = {
+				synthetic: true,
+				...(richText ? { richText } : {}),
+				...(input?.onAccepted ? { onAccepted: input.onAccepted } : {}),
+			};
 			if (this.session.isStreaming) {
 				await this.session.followUp(kickoff, images, options);
 			} else {
 				try {
-					await this.session.prompt(kickoff, images ? { ...options, images } : options);
+					const accepted = await this.session.prompt(kickoff, images ? { ...options, images } : options);
+					if (!accepted) return false;
 				} catch (error) {
 					if (!(error instanceof AgentBusyError)) throw error;
 					await this.session.followUp(kickoff, images, options);
@@ -5622,7 +5676,11 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 	}
 
-	async #dispatchGoalSubcommand(sub: GoalSubcommand, rest: string, input?: ModePromptInput): Promise<boolean> {
+	async #dispatchGoalSubcommand(
+		sub: GoalSubcommand,
+		rest: string,
+		input?: ModePromptInput,
+	): Promise<ModeCommandResult> {
 		if (sub === "set") return await this.#handleGoalSetSubcommand(rest, input);
 		if (sub !== "budget") await this.#goalActions[sub]();
 		else if (!this.goalModeEnabled) {
@@ -5631,7 +5689,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			);
 		} else if (rest) await this.#handleGoalBudgetCommand(rest);
 		else await this.#promptGoalBudgetEdit();
-		return false;
+		return "consumed";
 	}
 
 	readonly #goalActions = {
@@ -5760,14 +5818,14 @@ export class InteractiveMode implements InteractiveModeContext {
 		return true;
 	}
 
-	async #handleGoalSetSubcommand(rest: string, input?: ModePromptInput): Promise<boolean> {
+	async #handleGoalSetSubcommand(rest: string, input?: ModePromptInput): Promise<ModeCommandResult> {
 		if (!this.goalModeEnabled && this.#getPausedGoalState()) {
 			this.showWarning(GOAL_RESUME_FIRST);
 			return false;
 		}
 		const inline = rest.trim();
 		const objective = inline || (await this.#promptGoalObjective());
-		if (!objective) return false;
+		if (!objective) return "consumed";
 		const draft = inline || !input ? input : { ...input, richText: undefined };
 		if (this.goalModeEnabled) return await this.#replaceGoalFromObjective(objective, draft);
 		return await this.#startGoalFromObjective(objective, draft);
@@ -6202,6 +6260,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.hud.progress.downloads.dispose();
 		this.hud.modelCycle.clear();
 		this.#cancelTodoAutoClearTimer();
+		this.#clearComposerStashNoticeTimer();
 		this.#cancelObserverUiSyncTimer();
 		this.cancelGoalContinuation();
 		clearInterval(this.#jobsSheetTimer);
@@ -7544,9 +7603,9 @@ export class InteractiveMode implements InteractiveModeContext {
 	/** Queue slash-command input behind the active turn. */
 	handleQueueCommand(
 		message: string,
-		detached?: Pick<SubmittedUserInput, "text" | "richText" | "images" | "imageLinks">,
+		input?: Pick<SubmittedUserInput, "richText" | "images" | "imageLinks" | "onAccepted"> & { text?: string },
 	): Promise<void> {
-		return this.#inputController.handleQueueCommand(message, detached);
+		return this.#inputController.handleQueueCommand(message, input);
 	}
 
 	handleBtwCommand(question: string, images?: ImageContent[], title?: string): Promise<boolean> {
