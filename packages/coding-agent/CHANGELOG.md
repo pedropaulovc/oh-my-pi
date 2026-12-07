@@ -33,6 +33,7 @@
 
 ### Fixed
 
+- Terminal fail-fast 429 errors in unrestricted sessions now explain when sibling OAuth accounts were skipped due to an organization policy block and how to retry them with `/login` ([#22195](https://github.com/can1357/oh-my-pi/pull/22195) by [@pedropaulovc](https://github.com/pedropaulovc))
 - Interrupting a running `bash` command or `eval` cell backgrounds it again instead of cancelling it, including when the interrupt reaches the call before it starts waiting for the job.
 - `history://` queries no longer copy agent thinking into tool results unless explicitly requested by a compatible model, avoiding Claude refusals when reading a sibling's assignment.
 - `wait` and `proc://` report when a subagent is retrying without feeding its temporary provider error to the parent; terminal failures still report what went wrong.
