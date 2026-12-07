@@ -29,6 +29,7 @@
 - Refined the `pragmatic` personality preset to lead with verdicts and recommendations, keep post-action reports compact, treat questions as requests for answers, and discourage emotional statements ([#21780](https://github.com/can1357/oh-my-pi/pull/21780) by [@asuffield](https://github.com/asuffield))
 - Viewing a subagent that hands its result over, is parked or is killed now returns you to its parent agent (the main session when the parent is not live) instead of leaving you on the finished agent or always sending you to the main session.
 - Print mode (`-p`, `--mode json`) no longer sends the TUI color/LaTeX guidance or the personality section in the system prompt ([#21969](https://github.com/can1357/oh-my-pi/pull/21969) by [@abilliontokens](https://github.com/abilliontokens))
+- Debug logs now record which OAuth account each subagent request used, and how usage-limit retries rotated accounts or spent saved resets ([#19312](https://github.com/can1357/oh-my-pi/pull/19312) by [@pedropaulovc](https://github.com/pedropaulovc))
 
 ### Fixed
 
