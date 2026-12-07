@@ -5,6 +5,7 @@
 ### Added
 
 - Added Sarvam Token Factory as a built-in provider with Sarvam 105B and seven serverless open-weight chat models. Sign in with `/login sarvam` or set `SARVAM_API_KEY` ([#22986](https://github.com/can1357/oh-my-pi/pull/22986) by [@vikashmaddi-sarvam](https://github.com/vikashmaddi-sarvam))
+- Added `antigravity-cli` quota tier mappings (`gemini`, `argon`, `claude-gpt`) for per-counter quota scoping ([#22159](https://github.com/can1357/oh-my-pi/pull/22159) by [@pedropaulovc](https://github.com/pedropaulovc))
 
 ## [19.8.6] - 2026-12-20
 
