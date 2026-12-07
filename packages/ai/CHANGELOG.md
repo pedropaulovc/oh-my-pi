@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added `/usage` and `omp usage` quota reporting and per-bucket credential ranking for `antigravity-cli` via `agy usage --json` ([#22159](https://github.com/can1357/oh-my-pi/pull/22159) by [@pedropaulovc](https://github.com/pedropaulovc))
 - Added `relocateDemotedReasoning` to `StreamOptions`: after a switch to Claude, structured notes from other models' reasoning move into their turns' tool results instead of being left out
 
 ### Changed
