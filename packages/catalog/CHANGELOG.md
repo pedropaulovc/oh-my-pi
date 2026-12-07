@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added `antigravity-cli` quota tier mappings (`gemini`, `argon`, `claude-gpt`) for per-counter quota scoping ([#22159](https://github.com/can1357/oh-my-pi/pull/22159) by [@pedropaulovc](https://github.com/pedropaulovc))
+
 ### Fixed
 
 - OpenRouter Gemini models now receive JSON-wrapped tool results, preserving surrounding tool-output text the gateway previously dropped
