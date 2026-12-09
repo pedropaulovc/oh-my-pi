@@ -120,6 +120,8 @@
 ### Added
 
 - Added the `app.editor.stash` (`Ctrl+S`) shortcut and composer draft snapshot APIs to stash, restore, or swap rich drafts (text, cursor position, Vim mode, collapsed pastes, and image attachments), with a brief muted confirmation in the empty composer ([#13468](https://github.com/can1357/oh-my-pi/pull/13468) by [@pedropaulovc](https://github.com/pedropaulovc)).
+
+- Added opt-in periodic stall assessments for the main agent, with todo changes, transcript-backed agent histories and active time that remain available after parked sessions are released, preserved transcript ownership when killed agents are revived, background job completions, non-owning service completion observations, and configurable idle waking (`stallReminders`, default interval: 60 minutes) ([#15078](https://github.com/can1357/oh-my-pi/pull/15078) by [@pedropaulovc](https://github.com/pedropaulovc)).
 - Auto-charts show daily counts spanning several weeks as a calendar heatmap, highlighting the busiest day and distinguishing missing days from zeroes.
 - Mixed-unit comparison tables now draw as scorecards, with the original figures, separately scaled bars, and the best result marked for each measure with a known direction.
 - Markdown tables that split a total across many categories can now draw a treemap, with tile area showing each category's share.
