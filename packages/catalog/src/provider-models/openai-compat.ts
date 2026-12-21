@@ -436,6 +436,13 @@ function buildAnthropicDiscoveryHeaders(apiKey: string, baseUrl: string): Record
 	};
 }
 
+/** Whether Anthropic's `/v1/models` reports image input for a model (`capabilities.image_input.supported`). */
+function anthropicReportsImageInput(entry: OpenAICompatibleModelRecord): boolean {
+	const capabilities = isRecord(entry.capabilities) ? entry.capabilities : undefined;
+	const imageInput = isRecord(capabilities?.image_input) ? capabilities.image_input : undefined;
+	return imageInput?.supported === true;
+}
+
 function buildAnthropicReferenceMap(
 	modelsDevModels: readonly ModelSpec<"anthropic-messages">[],
 ): Map<string, ModelSpec<"anthropic-messages">> {
@@ -5034,14 +5041,20 @@ export function anthropicModelManagerOptions(config?: ProviderConfig): ModelMana
 					provider: "anthropic",
 					baseUrl: discoveryBaseUrl,
 					headers: buildAnthropicDiscoveryHeaders(apiKey, discoveryBaseUrl),
-					mapModel: (entry, defaults) => ({
-						...(references.get(defaults.id) ?? defaults),
-						id: defaults.id,
-						name: typeof entry.display_name === "string" ? entry.display_name : defaults.name,
-						api: "anthropic-messages",
-						provider: "anthropic",
-						baseUrl,
-					}),
+					mapModel: (entry, defaults) => {
+						const reference = references.get(defaults.id);
+						const base = reference ?? defaults;
+						return {
+							...base,
+							id: defaults.id,
+							name: typeof entry.display_name === "string" ? entry.display_name : defaults.name,
+							api: "anthropic-messages",
+							provider: "anthropic",
+							baseUrl,
+							// A model no catalog lists yet has only Anthropic's own capability flags to go by.
+							input: !reference && anthropicReportsImageInput(entry) ? ["text", "image"] : base.input,
+						};
+					},
 					fetch: config?.fetch,
 				});
 			},
