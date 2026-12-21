@@ -17,6 +17,7 @@
 - Refused Claude Sonnet 5.6 requests can now also use fallback credit when retried on Claude Sonnet 5.
 - Fixed Claude Opus 5.6 on Cursor being priced at $0.
 - Fixed Claude Opus 5.6 and Sonnet 5.6 on Kilo not accepting images.
+- Fixed newly released Claude models being treated as text-only until a catalog update listed them ([#23837](https://github.com/can1357/oh-my-pi/pull/23837) by [@pedropaulovc](https://github.com/pedropaulovc))
 
 ## [19.8.8] - 2026-12-21
 
