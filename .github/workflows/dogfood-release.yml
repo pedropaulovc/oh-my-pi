@@ -160,10 +160,19 @@ jobs:
           if [ "$(ulimit -Sn)" != unlimited ] && [ "$(ulimit -Sn)" -lt 65536 ]; then ulimit -Sn 65536 || true; fi
           # Keep native variants serial within each runner to limit addon-link RAM.
           # The current cache action builds uncached on hosted runners.
+          # Mirror upstream's release path (ci.yml native_addons, then
+          # .github/actions/native-artifacts): bazelisk builds, then
+          # bazel-natives.ts installs the outputs with --source. That install
+          # still stamps the version and load-probes the host addon, but skips
+          # the local-build libm gate upstream's own shipped addons fail.
           read -r -a native_targets <<< "$NATIVE_TARGETS"
+          artifacts="$RUNNER_TEMP/omp-native-artifacts"
           for target in "${native_targets[@]}"; do
-            bun scripts/bazel-natives.ts "$target"
+            bazelisk --bazelrc="$OMP_BAZEL_RC" build "//:natives-$target"
+            mkdir -p "$artifacts/natives-$target"
+            cp -L bazel-bin/"natives-$target"/*.node "$artifacts/natives-$target/"
           done
+          bun scripts/bazel-natives.ts "${native_targets[@]}" --source "$artifacts"
       - name: Compile dogfood ${{ matrix.target_id }} binary
         env:
           RELEASE_TARGETS: ${{ matrix.target_id }}
