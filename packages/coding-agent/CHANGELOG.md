@@ -16,6 +16,7 @@
 - RPC sends a `todo_updated` event with the new list when it changes outside the `todo` tool (an eval cell, `/todo`, `set_todos`), including inside subagents, so clients can follow a subagent's plan live; ACP clients get the same change as a plan update ([#23533](https://github.com/can1357/oh-my-pi/pull/23533) by [@pasquale95](https://github.com/pasquale95))
 - RPC hosts can run `/loop` as in the TUI: `/loop [off] [count|duration] [--while|--until '<cmd>'] [prompt]`, with the `prompt` and `compact` loop modes (`reset` is refused over RPC). `get_state.loop` and a `loop_updated` frame report the loop, `abort` pauses it, and a session change ends it ([#23610](https://github.com/can1357/oh-my-pi/pull/23610) by [@pasquale95](https://github.com/pasquale95)).
 - RPC clients can run `/goal` and `/guided-goal` as prompts: `/goal <objective>` creates the goal and runs the objective as its first turn, and `set`, `show`, `pause`, `resume`, `drop` and `budget <N|off>` manage it as in the TUI. `/guided-goal` starts the goal interview ([#23618](https://github.com/can1357/oh-my-pi/pull/23618) by [@pasquale95](https://github.com/pasquale95)).
+- Added `/context all` to show per-tool and per-skill context token estimates in terminal, native, and ACP reports; server-deferred tool catalogs are excluded from context costs.
 
 ### Changed
 
