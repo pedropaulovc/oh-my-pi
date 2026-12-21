@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- Fixed sessions leaving out images after model discovery reported image support when `models.yml` sets the model's `contextWindow` ([#23840](https://github.com/can1357/oh-my-pi/pull/23840) by [@pedropaulovc](https://github.com/pedropaulovc))
 - Fixed thinking titles appearing cut off or unmarked when secret obfuscation is enabled; each title now arrives whole with secrets masked
 - Tern shows the live `Thinking…` row with Hide Thinking Blocks on, without showing reasoning text or leaving a row in history ([#23830](https://github.com/can1357/oh-my-pi/issues/23830)).
 - In Tern, a `/btw` question asked after a mid-turn aside now appears below it instead of above
