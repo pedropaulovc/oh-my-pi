@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed Antigravity CLI ending ACP turns without a reply when using the default system prompt.
+
 ## [19.8.11] - 2026-12-23
 
 ### Added
